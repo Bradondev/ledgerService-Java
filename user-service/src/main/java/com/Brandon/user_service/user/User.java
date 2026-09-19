@@ -27,6 +27,10 @@ public class User {
   @Column(name = "user_type", nullable = false)
   private UserType userType;
 
+  @Enumerated(EnumType.STRING)
+  @Column(name = "user_status", nullable = false)
+  private UserStatus  userStatus;
+
 
   @Column(name = "created_at", nullable = false, updatable = false)
   private Instant createdAt;
