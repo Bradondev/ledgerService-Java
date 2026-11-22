@@ -68,7 +68,7 @@ public class Transaction {
     private Instant occurredAt;
 
     // Plaid's transaction_id for imported transactions.
-    @Column(name = "external_id", unique = true)
+    @Column(name = "external_id")
     private String externalId;
 
     @Column(name = "reverses_transaction_id")

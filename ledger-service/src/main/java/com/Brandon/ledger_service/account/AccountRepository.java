@@ -19,7 +19,9 @@ public interface AccountRepository extends JpaRepository<Account, UUID> {
     @org.springframework.data.jpa.repository.Query("SELECT COUNT(DISTINCT a.ownerId) FROM Account a")
     long countDistinctOwners();
 
-    Optional<Account> findByExternalId(String externalId);
+    // Scoped by owner so a sync can never touch another user's rows, even if
+    // an upstream id were ever reused.
+    Optional<Account> findByExternalIdAndOwnerId(String externalId, UUID ownerId);
 
     List<Account> findByConnectionId(UUID connectionId);
 

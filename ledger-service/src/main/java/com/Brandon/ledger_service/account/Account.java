@@ -42,7 +42,7 @@ public class Account {
     private AccountSource source;
 
     // Plaid's account_id for PLAID accounts; used to match accounts on re-sync.
-    @Column(name = "external_id", unique = true)
+    @Column(name = "external_id")
     private String externalId;
 
     @Column(name = "connection_id")

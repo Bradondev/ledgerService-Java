@@ -17,7 +17,7 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID>,
 
     boolean existsByIdempotencyKey(String idempotencyKey);
 
-    Optional<Transaction> findByExternalId(String externalId);
+    Optional<Transaction> findByExternalIdAndOwnerId(String externalId, UUID ownerId);
 
     // Income/expense activity for the dashboard and budgets. Reversed
     // transactions are excluded: once cancelled they shouldn't count as spending.

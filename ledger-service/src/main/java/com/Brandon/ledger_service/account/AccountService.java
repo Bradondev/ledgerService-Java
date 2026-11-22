@@ -62,7 +62,8 @@ public class AccountService {
         if (opening != null && opening.signum() != 0) {
             // Liabilities are entered as "amount owed" but stored as negative.
             BigDecimal signed = type == AccountType.LIABILITY ? opening.abs().negate() : opening;
-            transactionService.adjustBalance(ownerId, saved, signed, Instant.now(), "Opening balance",
+            transactionService.adjustBalance(ownerId, saved, signed,
+                    request.openingBalanceAt() != null ? request.openingBalanceAt() : Instant.now(), "Opening balance",
                     TransactionSource.MANUAL);
         }
 

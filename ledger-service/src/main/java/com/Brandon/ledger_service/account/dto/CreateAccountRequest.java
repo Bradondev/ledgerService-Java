@@ -5,10 +5,12 @@ import com.Brandon.ledger_service.account.AccountType;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 
 // Body of POST /api/accounts. The owner comes from the JWT, not the body.
 public record CreateAccountRequest(
@@ -32,6 +34,11 @@ public record CreateAccountRequest(
         // What the account shows today. For credit cards and loans, the
         // amount owed as a positive number.
         @Digits(integer = 15, fraction = 4, message = "openingBalance has too many digits")
-        BigDecimal openingBalance
+        BigDecimal openingBalance,
+
+        // Optional: when that balance was true (defaults to now). Back-dating
+        // it makes net-worth history start from the right place.
+        @PastOrPresent(message = "openingBalanceAt can't be in the future")
+        Instant openingBalanceAt
 ) {
 }

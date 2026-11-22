@@ -27,11 +27,14 @@ ALTER TABLE accounts
     ADD COLUMN institution VARCHAR(255),
     ADD COLUMN mask VARCHAR(10),
     ADD COLUMN source VARCHAR(10) NOT NULL DEFAULT 'MANUAL' CHECK (source IN ('MANUAL', 'PLAID', 'SYSTEM')),
-    ADD COLUMN external_id VARCHAR(255) UNIQUE,
+    ADD COLUMN external_id VARCHAR(255),
     ADD COLUMN connection_id UUID REFERENCES plaid_connections(id) ON DELETE SET NULL,
     ADD COLUMN archived BOOLEAN NOT NULL DEFAULT false,
     ADD COLUMN updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
 CREATE INDEX idx_accounts_owner ON accounts(owner_id);
+-- Plaid ids are unique per user (Plaid guarantees global uniqueness, but
+-- scoping by owner means one user's data can never collide with another's).
+CREATE UNIQUE INDEX uq_accounts_owner_external ON accounts(owner_id, external_id);
 
 ALTER TABLE transactions
     ADD COLUMN owner_id UUID,
@@ -44,11 +47,12 @@ ALTER TABLE transactions
     ADD COLUMN from_account_id UUID REFERENCES accounts(id),
     ADD COLUMN to_account_id UUID REFERENCES accounts(id),
     ADD COLUMN occurred_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    ADD COLUMN external_id VARCHAR(255) UNIQUE,
+    ADD COLUMN external_id VARCHAR(255),
     ADD COLUMN reverses_transaction_id UUID REFERENCES transactions(id),
     ADD COLUMN source VARCHAR(10) NOT NULL DEFAULT 'MANUAL' CHECK (source IN ('MANUAL', 'PLAID', 'SYSTEM')),
     ADD COLUMN updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
 CREATE INDEX idx_transactions_owner_occurred ON transactions(owner_id, occurred_at DESC);
+CREATE UNIQUE INDEX uq_transactions_owner_external ON transactions(owner_id, external_id);
 
 -- Balances are computed "as of" when money actually moved (effective_at),
 -- not when the row was inserted. That matters for transactions imported from

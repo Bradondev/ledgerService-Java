@@ -188,8 +188,15 @@ public class PlaidService {
         }
 
         String nextCursor = cursor;
-        SyncResult result = tx.execute(status ->
-                applySync(connection.getId(), accountsResponse, added, modified, removed, nextCursor));
+        SyncResult result;
+        try {
+            result = tx.execute(status ->
+                    applySync(connection.getId(), accountsResponse, added, modified, removed, nextCursor));
+        } catch (RuntimeException e) {
+            // The import rolled back; flag the connection so the user sees it.
+            markError(connection.getId(), "Import failed: " + e.getClass().getSimpleName());
+            throw e;
+        }
         events.publishEvent(new LedgerEvent(connection.getOwnerId(), "sync.completed", Map.of(
                 "connectionId", connection.getId(),
                 "institution", Objects.toString(connection.getInstitutionName(), ""),
@@ -233,7 +240,7 @@ public class PlaidService {
         }
         int removedCount = 0;
         for (JsonNode r : removed) {
-            Optional<Transaction> existing = transactionRepository.findByExternalId(r.path("transaction_id").asString());
+            Optional<Transaction> existing = transactionRepository.findByExternalIdAndOwnerId(r.path("transaction_id").asString(), ownerId);
             if (existing.isPresent() && existing.get().getStatus() == TransactionStatus.POSTED) {
                 transactionService.reverse(existing.get());
                 removedCount++;
@@ -280,7 +287,7 @@ public class PlaidService {
         String name = Optional.ofNullable(text(a, "official_name")).orElse(text(a, "name"));
         String mask = text(a, "mask");
 
-        Account account = accountRepository.findByExternalId(plaidId).orElseGet(() -> {
+        Account account = accountRepository.findByExternalIdAndOwnerId(plaidId, connection.getOwnerId()).orElseGet(() -> {
             AccountSubtype subtype = PlaidAccountMapper.subtype(text(a, "type"), text(a, "subtype"));
             AccountType type = PlaidAccountMapper.accountType(subtype);
             String currency = Optional.ofNullable(text(a.path("balances"), "iso_currency_code")).orElse("USD");
@@ -302,7 +309,7 @@ public class PlaidService {
         // Pending transactions come back as new "added" rows once they post.
         // The unique external_id is what prevents importing the same row twice.
         if (account == null || t.path("pending").asBoolean(false)
-                || transactionRepository.findByExternalId(externalId).isPresent()) {
+                || transactionRepository.findByExternalIdAndOwnerId(externalId, ownerId).isPresent()) {
             return false;
         }
         BigDecimal amount = t.path("amount").decimalValue();
@@ -322,7 +329,7 @@ public class PlaidService {
 
     private boolean applyModification(UUID ownerId, JsonNode t, Map<String, Account> accountsByPlaidId) {
         String externalId = t.path("transaction_id").asString();
-        Optional<Transaction> existing = transactionRepository.findByExternalId(externalId);
+        Optional<Transaction> existing = transactionRepository.findByExternalIdAndOwnerId(externalId, ownerId);
         if (existing.isEmpty()) {
             return importTransaction(ownerId, t, accountsByPlaidId);
         }

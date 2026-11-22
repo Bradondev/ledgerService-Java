@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -45,14 +46,16 @@ public class AdminController {
 
     @GetMapping("/stats")
     public ResponseEntity<Map<String, Object>> stats() {
-        return ResponseEntity.ok(Map.of(
-                "usersWithAccounts", accountRepository.countDistinctOwners(),
-                "accounts", accountRepository.countBySourceNot(AccountSource.SYSTEM),
-                "transactions", transactionRepository.count(),
-                "bankConnections", connectionRepository.count(),
-                "bankConnectionsInError", connectionRepository.countByStatus(PlaidConnection.Status.ERROR),
-                "liveEventStreams", eventStreamService.openStreamCount(),
-                "plaidConfigured", plaidService.isConfigured()));
+        // LinkedHashMap keeps a stable field order in the JSON.
+        Map<String, Object> stats = new LinkedHashMap<>();
+        stats.put("usersWithAccounts", accountRepository.countDistinctOwners());
+        stats.put("accounts", accountRepository.countBySourceNot(AccountSource.SYSTEM));
+        stats.put("transactions", transactionRepository.count());
+        stats.put("bankConnections", connectionRepository.count());
+        stats.put("bankConnectionsInError", connectionRepository.countByStatus(PlaidConnection.Status.ERROR));
+        stats.put("liveEventStreams", eventStreamService.openStreamCount());
+        stats.put("plaidConfigured", plaidService.isConfigured());
+        return ResponseEntity.ok(stats);
     }
 
     @PostMapping("/plaid/sync-all")

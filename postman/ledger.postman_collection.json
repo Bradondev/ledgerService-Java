@@ -1,0 +1,698 @@
+{
+  "info": {
+    "name": "Ledger \u2013 Checkpoint 3",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run top to bottom. Login stores {{token}}; create requests store ids for later requests.\nuserUrl = user-service, ledgerUrl = ledger-service (or set both to the frontend origin when deployed behind nginx)."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "userUrl",
+      "value": "http://localhost:8081"
+    },
+    {
+      "key": "ledgerUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "email",
+      "value": "me@example.com"
+    },
+    {
+      "key": "password",
+      "value": "ChangeMe123!"
+    },
+    {
+      "key": "adminEmail",
+      "value": "admin@ledger.local"
+    },
+    {
+      "key": "adminPassword",
+      "value": "ChangeMe123!"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "accountId",
+      "value": ""
+    },
+    {
+      "key": "savingsId",
+      "value": ""
+    },
+    {
+      "key": "transactionId",
+      "value": ""
+    },
+    {
+      "key": "budgetId",
+      "value": ""
+    },
+    {
+      "key": "connectionId",
+      "value": ""
+    },
+    {
+      "key": "userId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Auth",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{userUrl}}/api/auth/register",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"displayName\": \"Me\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json();",
+                  "if (r.token) pm.collectionVariables.set('token', r.token);",
+                  "pm.test('token issued', () => pm.expect(r.token).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{userUrl}}/api/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json();",
+                  "if (r.token) pm.collectionVariables.set('token', r.token);",
+                  "pm.test('token issued', () => pm.expect(r.token).to.be.a('string'));",
+                  "pm.collectionVariables.set('userId', r.user.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Me (protected)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{userUrl}}/api/users/me"
+          }
+        },
+        {
+          "name": "Update profile",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{userUrl}}/api/users/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"displayName\": \"Me\",\n  \"baseCurrency\": \"USD\"\n}"
+            }
+          }
+        },
+        {
+          "name": "No token \u2192 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{ledgerUrl}}/api/accounts",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. RBAC",
+      "item": [
+        {
+          "name": "NORMAL user \u2192 admin route = 403",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{userUrl}}/api/admin/users"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 for non-admin', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{userUrl}}/api/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json();",
+                  "pm.collectionVariables.set('adminToken', r.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin: list users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{userUrl}}/api/admin/users",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Admin: change role/status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{userUrl}}/api/admin/users/{{userId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"VERIFIED\"\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Admin: ledger stats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{ledgerUrl}}/api/admin/ledger/stats",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Accounts CRUD",
+      "item": [
+        {
+          "name": "Create | account",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{ledgerUrl}}/api/accounts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Everyday Checking\",\n  \"subtype\": \"CHECKING\",\n  \"institution\": \"Chase\",\n  \"mask\": \"4821\",\n  \"openingBalance\": 2500\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json();",
+                  "if (r.id) pm.collectionVariables.set('accountId', r.id);",
+                  "pm.test('201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create | savings",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{ledgerUrl}}/api/accounts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"High-Yield Savings\",\n  \"subtype\": \"SAVINGS\",\n  \"institution\": \"Ally\",\n  \"openingBalance\": 10000\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json();",
+                  "if (r.id) pm.collectionVariables.set('savingsId', r.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read | list accounts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{ledgerUrl}}/api/accounts"
+          }
+        },
+        {
+          "name": "Read | one account",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{ledgerUrl}}/api/accounts/{{accountId}}"
+          }
+        },
+        {
+          "name": "Read | balance history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{ledgerUrl}}/api/accounts/{{accountId}}/history?months=6"
+          }
+        },
+        {
+          "name": "Update | rename account",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{ledgerUrl}}/api/accounts/{{accountId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Main Checking\",\n  \"institution\": \"Chase Bank\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete | account (archives if it has history)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{ledgerUrl}}/api/accounts/{{savingsId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Transactions",
+      "item": [
+        {
+          "name": "Create | expense",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{ledgerUrl}}/api/transactions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountId\": \"{{accountId}}\",\n  \"type\": \"EXPENSE\",\n  \"amount\": 54.2,\n  \"category\": \"FOOD_AND_DRINK\",\n  \"merchantName\": \"Trader Joe's\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json();",
+                  "if (r.id) pm.collectionVariables.set('transactionId', r.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create | income",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{ledgerUrl}}/api/transactions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountId\": \"{{accountId}}\",\n  \"type\": \"INCOME\",\n  \"amount\": 2000,\n  \"description\": \"Paycheck\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Read | list (filters + paging)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{ledgerUrl}}/api/transactions?accountId={{accountId}}&page=0&size=20"
+          }
+        },
+        {
+          "name": "Update | recategorize",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{ledgerUrl}}/api/transactions/{{transactionId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"GENERAL_MERCHANDISE\",\n  \"description\": \"Snacks\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete | reverse",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{ledgerUrl}}/api/transactions/{{transactionId}}"
+          }
+        },
+        {
+          "name": "Export CSV",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{ledgerUrl}}/api/transactions/export"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Budgets & summary",
+      "item": [
+        {
+          "name": "Create | budget",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{ledgerUrl}}/api/budgets",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"FOOD_AND_DRINK\",\n  \"monthlyLimit\": 300\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json();",
+                  "if (r.id) pm.collectionVariables.set('budgetId', r.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read | budgets with progress",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{ledgerUrl}}/api/budgets"
+          }
+        },
+        {
+          "name": "Update | budget",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{ledgerUrl}}/api/budgets/{{budgetId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"monthlyLimit\": 350\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete | budget",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{ledgerUrl}}/api/budgets/{{budgetId}}"
+          }
+        },
+        {
+          "name": "Dashboard summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{ledgerUrl}}/api/summary?currency=USD"
+          }
+        },
+        {
+          "name": "Net worth history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{ledgerUrl}}/api/summary/net-worth-history?months=12"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Public API \u2013 Frankfurter FX",
+      "item": [
+        {
+          "name": "Latest rates",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{ledgerUrl}}/api/fx/latest?base=USD&symbols=EUR,GBP,JPY"
+          }
+        },
+        {
+          "name": "Convert",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{ledgerUrl}}/api/fx/convert?amount=100&from=EUR&to=USD"
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Private API \u2013 Plaid",
+      "item": [
+        {
+          "name": "Plaid configured?",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{ledgerUrl}}/api/plaid/status"
+          }
+        },
+        {
+          "name": "Create link token",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{ledgerUrl}}/api/plaid/link-token"
+          }
+        },
+        {
+          "name": "Sandbox connect (link + exchange + sync)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{ledgerUrl}}/api/plaid/sandbox/connect",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"institutionId\": \"ins_109508\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json();",
+                  "if (r.connectionId) pm.collectionVariables.set('connectionId', r.connectionId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List connections",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{ledgerUrl}}/api/connections"
+          }
+        },
+        {
+          "name": "Sync now",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{ledgerUrl}}/api/connections/{{connectionId}}/sync"
+          }
+        },
+        {
+          "name": "Disconnect",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{ledgerUrl}}/api/connections/{{connectionId}}"
+          }
+        }
+      ]
+    }
+  ]
+}
