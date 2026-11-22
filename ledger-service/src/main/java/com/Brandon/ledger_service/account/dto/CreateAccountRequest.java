@@ -1,71 +1,37 @@
 package com.Brandon.ledger_service.account.dto;
 
-
+import com.Brandon.ledger_service.account.AccountSubtype;
 import com.Brandon.ledger_service.account.AccountType;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-import java.util.UUID;
+import java.math.BigDecimal;
 
+// Body of POST /api/accounts. The owner comes from the JWT, not the body.
+public record CreateAccountRequest(
+        @NotBlank(message = "name is required")
+        @Size(max = 255)
+        String name,
 
-public class CreateAccountRequest {
-  private UUID ownerId;
+        @NotNull(message = "subtype is required")
+        AccountSubtype subtype,
 
-  @NotNull(message = "account is  required")
-  private AccountType accountType;
+        // Optional: defaults from subtype (CREDIT_CARD -> LIABILITY, etc.).
+        AccountType accountType,
 
-  @NotBlank(message = "currency is required")
-  @Size(min = 3 , max = 3 , message = "currency must be a 3-letter ISO code")
-  private String currency;
+        // Optional, defaults to USD.
+        @Pattern(regexp = "^[A-Z]{3}$", message = "currency must be a 3-letter ISO code")
+        String currency,
 
-  @NotBlank(message = "name is required")
-  private String name;
+        @Size(max = 255) String institution,
+        @Size(max = 10) String mask,
 
-  public CreateAccountRequest(){
-
-  }
-
-  public UUID getOwnerId(){
-    return ownerId;
-  }
-  public void setOwnerId(UUID ownerId){
-    this.ownerId = ownerId;
-  }
-  public AccountType getAccountType(){
-    return accountType;
-  }
-  public void getAccountType( AccountType accountType){
-    this.accountType = accountType;
-  }
-  public String getCurrency(){
-    return currency;
-  }
-  public void getCurrency(String currency){
-    this.currency = currency;
-  }
-  
-  public String getName(){
-    return name;
-  }
-  public void setName(String name){
-    this.name = name;
-  }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+        // What the account shows today. For credit cards and loans, the
+        // amount owed as a positive number.
+        @Digits(integer = 15, fraction = 4, message = "openingBalance has too many digits")
+        BigDecimal openingBalance
+) {
 }
-

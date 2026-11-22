@@ -1,4 +1,7 @@
-version: '3.8'
+# Local full stack: Postgres + user-service + ledger-service + frontend.
+#   cp .env.example .env   # then fill in PLAID_* (optional) and secrets
+#   docker compose up --build
+# Open http://localhost:5173
 
 services:
   postgres:
@@ -17,6 +20,21 @@ services:
       timeout: 5s
       retries: 5
 
+  user-service:
+    build: ./user-service
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ledger_db
+      SPRING_DATASOURCE_USERNAME: ledger_user
+      SPRING_DATASOURCE_PASSWORD: ledger_pass
+      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me-0123456789abcdef}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@ledger.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-ChangeMe123!}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   backend:
     build: ./ledger-service
     ports:
@@ -25,6 +43,11 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/ledger_db
       SPRING_DATASOURCE_USERNAME: ledger_user
       SPRING_DATASOURCE_PASSWORD: ledger_pass
+      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me-0123456789abcdef}
+      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:-dev-only-encryption-key-change-me}
+      PLAID_CLIENT_ID: ${PLAID_CLIENT_ID:-}
+      PLAID_SECRET: ${PLAID_SECRET:-}
+      PLAID_ENV: ${PLAID_ENV:-sandbox}
     depends_on:
       postgres:
         condition: service_healthy
@@ -35,6 +58,7 @@ services:
       - "5173:80"
     depends_on:
       - backend
+      - user-service
 
 volumes:
   pgdata:

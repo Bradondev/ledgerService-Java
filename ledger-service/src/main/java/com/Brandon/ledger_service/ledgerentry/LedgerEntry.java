@@ -27,23 +27,31 @@ public class LedgerEntry {
     @Column(name = "entry_type", nullable = false)
     private EntryType entryType;
 
+    // When the money actually moved; balances are computed against this.
+    @Column(name = "effective_at", nullable = false)
+    private Instant effectiveAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
     protected LedgerEntry() {
     }
 
-    public LedgerEntry(UUID transactionId, UUID accountId, BigDecimal amount, EntryType entryType) {
+    public LedgerEntry(UUID transactionId, UUID accountId, BigDecimal amount, EntryType entryType, Instant effectiveAt) {
         this.transactionId = transactionId;
         this.accountId = accountId;
         this.amount = amount;
         this.entryType = entryType;
+        this.effectiveAt = effectiveAt;
     }
 
     @PrePersist
     protected void onCreate() {
         if (createdAt == null) {
             createdAt = Instant.now();
+        }
+        if (effectiveAt == null) {
+            effectiveAt = createdAt;
         }
     }
 
@@ -65,6 +73,10 @@ public class LedgerEntry {
 
     public EntryType getEntryType() {
         return entryType;
+    }
+
+    public Instant getEffectiveAt() {
+        return effectiveAt;
     }
 
     public Instant getCreatedAt() {

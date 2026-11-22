@@ -1,16 +1,14 @@
 package com.Brandon.user_service.user.dto;
 
-import com.Brandon.user_service.user.UserType;
-
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
+// Body of POST /api/auth/register.
+// There is deliberately no role field: letting clients pick their own role
+// would let anyone register as ADMIN. Every new user starts as NORMAL and an
+// existing admin promotes them through PATCH /api/admin/users/{id}.
 public class CreateUserRequest {
-
-    @NotNull(message = "account type is required")
-    private UserType userType;
 
     @NotBlank(message = "password is required")
     @Size(min = 8, max = 72, message = "password must be between 8 and 72 characters")
@@ -20,15 +18,10 @@ public class CreateUserRequest {
     @Email(message = "email must be valid")
     private String email;
 
+    @Size(max = 100, message = "displayName must be at most 100 characters")
+    private String displayName;
+
     public CreateUserRequest() {
-    }
-
-    public UserType getUserType() {
-        return userType;
-    }
-
-    public void setUserType(UserType userType) {
-        this.userType = userType;
     }
 
     public String getPassword() {
@@ -45,5 +38,13 @@ public class CreateUserRequest {
 
     public void setEmail(String email) {
         this.email = email;
+    }
+
+    public String getDisplayName() {
+        return displayName;
+    }
+
+    public void setDisplayName(String displayName) {
+        this.displayName = displayName;
     }
 }

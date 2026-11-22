@@ -1,71 +1,50 @@
 package com.Brandon.ledger_service.account.dto;
 
 import com.Brandon.ledger_service.account.Account;
+import com.Brandon.ledger_service.account.AccountSource;
+import com.Brandon.ledger_service.account.AccountSubtype;
 import com.Brandon.ledger_service.account.AccountType;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.UUID;
 
-
-
-public class AccountResponse {
-
-  private UUID id;
-  private UUID ownerId;
-  private AccountType accountType;
-  private String currency;
-  private String name;
-  private Instant createdAt;
-
-  public AccountResponse() {
-    }
-
-    public AccountResponse(UUID id, UUID ownerId, AccountType accountType,
-                            String currency, String name, Instant createdAt) {
-        this.id = id;
-        this.ownerId = ownerId;
-        this.accountType = accountType;
-        this.currency = currency;
-        this.name = name;
-        this.createdAt = createdAt;
-    }
-
+// `balance` follows the ledger's sign rule: positive is money you have,
+// negative is money you owe (a credit card with $300 owed shows -300.00).
+public record AccountResponse(
+        UUID id,
+        UUID ownerId,
+        String name,
+        AccountType accountType,
+        AccountSubtype subtype,
+        String currency,
+        String institution,
+        String mask,
+        AccountSource source,
+        UUID connectionId,
+        boolean archived,
+        BigDecimal balance,
+        Instant createdAt
+) {
     // Converts a JPA entity into this API-facing DTO.
     // Keeping this conversion here (rather than in the entity or service)
     // keeps the mapping logic colocated with the shape it's producing.
-    public static AccountResponse fromEntity(Account account) {
+    public static AccountResponse fromEntity(Account account, BigDecimal balance) {
         return new AccountResponse(
                 account.getId(),
                 account.getOwnerId(),
-                account.getAccountType(),
-                account.getCurrency(),
                 account.getName(),
+                account.getAccountType(),
+                account.getSubtype(),
+                account.getCurrency(),
+                account.getInstitution(),
+                account.getMask(),
+                account.getSource(),
+                account.getConnectionId(),
+                account.isArchived(),
+                balance == null ? null : balance.setScale(2, RoundingMode.HALF_UP),
                 account.getCreatedAt()
         );
     }
-
-    public UUID getId() {
-        return id;
-    }
-
-    public UUID getOwnerId() {
-        return ownerId;
-    }
-
-    public AccountType getAccountType() {
-        return accountType;
-    }
-
-    public String getCurrency() {
-        return currency;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
-
 }

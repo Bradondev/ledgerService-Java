@@ -1,18 +1,56 @@
 spring:
+  application:
+    name: ledger-service
   datasource:
-    url: jdbc:postgresql://localhost:5432/ledger_db
-    username: ledger_user
-    password: ledger_pass
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/ledger_db}
+    username: ${SPRING_DATASOURCE_USERNAME:ledger_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:ledger_pass}
   jpa:
     hibernate:
       ddl-auto: validate
-    show-sql: true
+    open-in-view: false
+    show-sql: ${SHOW_SQL:false}
     properties:
       hibernate:
         format_sql: true
   flyway:
     enabled: true
     locations: classpath:db/migration
+    # user-service shares this database with its own history table, so the
+    # schema may already be non-empty the first time this service migrates.
+    baseline-on-migrate: true
+    baseline-version: 0
+  mvc:
+    async:
+      # Live-update streams are long-lived; EventStreamService sets its own timeout.
+      request-timeout: -1
 
 server:
-  port: 8080
+  port: ${PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+app:
+  jwt:
+    # Must match user-service. The default is for local development only.
+    secret: ${JWT_SECRET:dev-only-secret-change-me-0123456789abcdef}
+    issuer: ledger-user-service
+  cors:
+    allowed-origins: ${APP_CORS_ORIGINS:http://localhost:5173}
+  # Key for encrypting Plaid access tokens at rest.
+  encryption-key: ${APP_ENCRYPTION_KEY:dev-only-encryption-key-change-me}
+  fx:
+    base-url: ${FX_BASE_URL:https://api.frankfurter.dev/v1}
+  plaid:
+    client-id: ${PLAID_CLIENT_ID:}
+    secret: ${PLAID_SECRET:}
+    # sandbox | production
+    env: ${PLAID_ENV:sandbox}
+    # Only for tests / local mocks; normally derived from env.
+    base-url: ${PLAID_BASE_URL:}
+    country-codes: ${PLAID_COUNTRY_CODES:US}
+    sync-interval: ${PLAID_SYNC_INTERVAL:PT6H}
