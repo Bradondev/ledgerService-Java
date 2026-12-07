@@ -5,6 +5,7 @@ import { useLive } from '../lib/live'
 import type { Connection, SyncResult } from '../lib/types'
 import { useAsync } from '../lib/useAsync'
 import { ErrorBox } from '../components/Modal'
+import { PageTitle } from '../components/PageTitle'
 
 interface PlaidHandler { open: () => void }
 declare global {
@@ -85,17 +86,14 @@ export function BanksPage() {
 
   return (
     <>
-      <div className="page-head">
-        <h1>Linked banks</h1>
-        <div className="row">
+      <PageTitle title="Connect" subtitle="your banks">
           <button className="btn" onClick={connectSandbox} disabled={!status.data?.configured || busy !== null}>
             {busy === 'sandbox' ? 'Connecting…' : 'Add test bank (sandbox)'}
           </button>
           <button className="btn primary" onClick={connectWithLink} disabled={!status.data?.configured || busy !== null}>
             {busy === 'link' ? 'Opening…' : 'Connect a bank'}
           </button>
-        </div>
-      </div>
+      </PageTitle>
       {status.data && !status.data.configured && (
         <div className="error">Bank linking is off: the server has no Plaid credentials (PLAID_CLIENT_ID / PLAID_SECRET).</div>
       )}

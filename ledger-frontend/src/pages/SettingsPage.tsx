@@ -3,6 +3,7 @@ import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useLive } from '../lib/live'
 import { ErrorBox, Field } from '../components/Modal'
+import { PageTitle } from '../components/PageTitle'
 
 const CURRENCIES = ['USD', 'EUR', 'GBP', 'CAD', 'AUD', 'JPY', 'CHF', 'MXN', 'INR']
 
@@ -27,7 +28,7 @@ export function SettingsPage() {
 
   return (
     <>
-      <div className="page-head"><h1>Settings</h1></div>
+      <PageTitle title="Adjust" subtitle="your settings" />
       <ErrorBox error={error} />
       <div className="grid cols-2">
         <form className="card" onSubmit={(e) => {

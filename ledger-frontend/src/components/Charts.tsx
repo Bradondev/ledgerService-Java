@@ -22,6 +22,9 @@ function useChartWidth() {
   return [setEl, width] as const
 }
 
+// Height grows with width (200-340px) so wide screens get proportionate charts.
+const autoHeight = (width: number) => Math.round(Math.min(340, Math.max(200, width * 0.4)))
+
 // Every k-th x label so ~36px labels never overlap.
 const labelStep = (count: number, plotW: number) => Math.max(1, Math.ceil((count * 36) / plotW))
 const PAD = { top: 12, right: 12, bottom: 26, left: 56 }
@@ -62,14 +65,16 @@ function smoothPath(pts: [number, number][]) {
 }
 
 // Single-series line (net worth over time). The title names the series, so no legend.
-export function LineChart({ points, currency, height = 220 }: {
+export function LineChart({ points, currency, height: fixedHeight, ariaLabel = 'Net worth over time' }: {
   points: { label: string; value: number }[]
   currency: string
   height?: number
+  ariaLabel?: string
 }) {
   const [hover, setHover] = useState<number | null>(null)
   const gradId = useId()
   const [ref, W] = useChartWidth()
+  const height = fixedHeight ?? autoHeight(W)
   if (points.length === 0) return <p className="muted">No data yet.</p>
   const values = points.map((p) => p.value)
   const ticks = niceTicks(Math.min(0, ...values), Math.max(0, ...values))
@@ -90,7 +95,7 @@ export function LineChart({ points, currency, height = 220 }: {
 
   return (
     <div className="chart" ref={ref} onMouseLeave={() => setHover(null)}>
-      <svg viewBox={`0 0 ${W} ${height}`} role="img" aria-label="Net worth over time">
+      <svg viewBox={`0 0 ${W} ${height}`} role="img" aria-label={ariaLabel}>
         {ticks.map((t) => (
           <g key={t}>
             <line x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} stroke="var(--grid)" strokeWidth={t === 0 ? 1.5 : 1} />
@@ -134,13 +139,14 @@ export function LineChart({ points, currency, height = 220 }: {
 }
 
 // Income vs expenses per month: two series, legend + direct tooltip.
-export function CashflowChart({ months, currency, height = 220 }: {
+export function CashflowChart({ months, currency, height: fixedHeight }: {
   months: { month: string; income: number; expenses: number }[]
   currency: string
   height?: number
 }) {
   const [hover, setHover] = useState<number | null>(null)
   const [ref, W] = useChartWidth()
+  const height = fixedHeight ?? autoHeight(W)
   const ticks = niceTicks(0, Math.max(1, ...months.flatMap((m) => [m.income, m.expenses])))
   const hi = ticks[ticks.length - 1]
   const plotW = W - PAD.left - PAD.right, plotH = height - PAD.top - PAD.bottom

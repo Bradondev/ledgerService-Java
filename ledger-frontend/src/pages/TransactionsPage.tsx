@@ -5,6 +5,7 @@ import { useLive } from '../lib/live'
 import type { Account, Page, Transaction } from '../lib/types'
 import { useAsync } from '../lib/useAsync'
 import { ErrorBox, Field, Modal } from '../components/Modal'
+import { PageTitle } from '../components/PageTitle'
 
 const PAGE_SIZE = 25
 
@@ -67,14 +68,11 @@ export function TransactionsPage() {
 
   return (
     <>
-      <div className="page-head">
-        <h1>Transactions</h1>
-        <div className="row">
+      <PageTitle title="Track" subtitle="your transactions">
           <button className="btn" onClick={() => downloadFile(`/api/transactions/export${accountId ? `?accountId=${accountId}` : ''}`, 'transactions.csv')}>Export CSV</button>
           <button className="btn" onClick={() => setModal('transfer')} disabled={activeAccounts.length < 2}>Transfer</button>
           <button className="btn primary" onClick={() => setModal('record')} disabled={activeAccounts.length === 0}>Add transaction</button>
-        </div>
-      </div>
+      </PageTitle>
       <div className="filters">
         <select value={accountId} onChange={filter(setAccountId)} aria-label="Account">
           <option value="">All accounts</option>

@@ -6,6 +6,7 @@ import { useLive } from '../lib/live'
 import type { BudgetProgress } from '../lib/types'
 import { useAsync } from '../lib/useAsync'
 import { ErrorBox, Field, Modal } from '../components/Modal'
+import { PageTitle } from '../components/PageTitle'
 
 const STATUS = {
   OK: { color: 'var(--good)', text: 'On track' },
@@ -53,13 +54,12 @@ export function BudgetsPage() {
 
   return (
     <>
-      <div className="page-head">
-        <h1>Budgets</h1>
+      <PageTitle title="Plan" subtitle="your budgets">
         <button className="btn primary" onClick={() => setEditing('new')} disabled={available.length === 0}>Add budget</button>
-      </div>
+      </PageTitle>
       <p className="muted small" style={{ marginTop: -10 }}>Monthly limits per category. You get a live alert the first time a budget goes over each month.</p>
       <ErrorBox error={budgets.error} />
-      <div className="grid cols-2">
+      <div className="grid fill-grid">
         {(budgets.data ?? []).map((b) => (
           <div className="card" key={b.id}>
             <BudgetMeter budget={b} />

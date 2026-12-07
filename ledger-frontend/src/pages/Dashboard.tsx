@@ -7,6 +7,7 @@ import type { BudgetProgress, NetWorthPoint, Summary } from '../lib/types'
 import { useAsync } from '../lib/useAsync'
 import { CashflowChart, DonutChart, LineChart } from '../components/Charts'
 import { ErrorBox } from '../components/Modal'
+import { PageTitle } from '../components/PageTitle'
 import { BudgetMeter } from './BudgetsPage'
 
 // Categorical order for spending slices; the 6th+ categories fold into "Other" (grey).
@@ -29,13 +30,9 @@ export function Dashboard() {
 
   return (
     <>
-      <div className="page-head">
-        <div>
-          <h1>Hi, {user?.displayName}</h1>
-          <div className="small muted">Everything across your accounts, in {currency}</div>
-        </div>
+      <PageTitle title={`Hi, ${user?.displayName ?? 'there'}`} subtitle={`here's your money in ${currency}`}>
         {s?.fxRateDate && <span className="pill">FX rates · ECB {s.fxRateDate}</span>}
-      </div>
+      </PageTitle>
       <ErrorBox error={summary.error} />
       {s && (
         <>
@@ -67,7 +64,7 @@ export function Dashboard() {
             <p className="small muted">Not included (no exchange rate): {s.unconvertedCurrencies.join(', ')}</p>
           )}
 
-          <div className="grid cols-2" style={{ marginTop: 18 }}>
+          <div className="grid dash-grid" style={{ marginTop: 18 }}>
             <div className="card">
               <div className="card-head">
                 <span className="pill"><i style={{ background: 'var(--c-coral)' }} />Expenses</span>
@@ -89,9 +86,6 @@ export function Dashboard() {
                 ]} />
               )}
             </div>
-          </div>
-
-          <div className="grid cols-2" style={{ marginTop: 18 }}>
             <div className="card">
               <div className="card-head">
                 <span className="pill"><i style={{ background: 'var(--series-line)' }} />Net worth</span>
@@ -111,9 +105,6 @@ export function Dashboard() {
               <div className="card-head"><h2>Cash flow</h2><span className="small muted">Last 6 months</span></div>
               <CashflowChart months={s.cashflow} currency={s.baseCurrency} />
             </div>
-          </div>
-
-          <div className="grid cols-2" style={{ marginTop: 18 }}>
             <div className="card">
               <h2>By institution</h2>
               {s.institutions.length === 0 ? <p className="muted">Add an account or link a bank to get started.</p> : (

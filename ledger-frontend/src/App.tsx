@@ -27,7 +27,8 @@ const ROUTES = [
 ]
 
 function currentRoute() {
-  return window.location.hash.replace(/^#\/?/, '').split('?')[0] || 'dashboard'
+  // Only the first segment picks the page; e.g. #/accounts/<id> is the accounts page's detail view.
+  return window.location.hash.replace(/^#\/?/, '').split('?')[0].split('/')[0] || 'dashboard'
 }
 
 // Human-readable toast text for each live event type.

@@ -5,6 +5,7 @@ import { useLive } from '../lib/live'
 import type { Role, User, UserStatus } from '../lib/types'
 import { useAsync } from '../lib/useAsync'
 import { ErrorBox } from '../components/Modal'
+import { PageTitle } from '../components/PageTitle'
 
 // Only reachable for ADMIN tokens; the backend enforces the same rule
 // (403 for anyone else), this page just hides the link.
@@ -35,8 +36,7 @@ export function AdminPage() {
 
   return (
     <>
-      <div className="page-head">
-        <h1>Admin</h1>
+      <PageTitle title="Oversee" subtitle="users and the ledger">
         <button className="btn" onClick={async () => {
           try {
             const r = await api<unknown[]>('/api/admin/ledger/plaid/sync-all', { method: 'POST' })
@@ -44,7 +44,7 @@ export function AdminPage() {
             stats.reload()
           } catch (e) { notify(e instanceof Error ? e.message : 'Sync failed') }
         }}>Sync all banks</button>
-      </div>
+      </PageTitle>
       <ErrorBox error={users.error ?? stats.error} />
       {stats.data && (
         <div className="grid cols-3" style={{ marginBottom: 16 }}>
