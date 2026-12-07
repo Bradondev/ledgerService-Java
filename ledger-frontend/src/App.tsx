@@ -4,6 +4,7 @@ import { AuthContext, type AuthState } from './lib/auth'
 import { useLedgerEvents, type LedgerEvent } from './lib/events'
 import { label, money } from './lib/format'
 import { LiveContext } from './lib/live'
+import { usePersistentFlag, useTheme } from './lib/theme'
 import type { AuthResponse, User } from './lib/types'
 import { AuthPage } from './pages/AuthPage'
 import { Dashboard } from './pages/Dashboard'
@@ -13,6 +14,7 @@ import { BudgetsPage } from './pages/BudgetsPage'
 import { BanksPage } from './pages/BanksPage'
 import { AdminPage } from './pages/AdminPage'
 import { SettingsPage } from './pages/SettingsPage'
+import { Sidebar } from './components/Sidebar'
 
 const ROUTES = [
   { path: 'dashboard', title: 'Dashboard' },
@@ -54,6 +56,8 @@ export default function App() {
   const [version, setVersion] = useState(0)
   const [connected, setConnected] = useState(false)
   const [toasts, setToasts] = useState<{ id: number; text: string }[]>([])
+  const { theme, toggle: toggleTheme } = useTheme()
+  const [collapsed, setCollapsed] = usePersistentFlag('ledger.sidebarCollapsed', false)
 
   const logout = useCallback(() => {
     setToken(null)
@@ -124,22 +128,9 @@ export default function App() {
   return (
     <AuthContext.Provider value={auth}>
       <LiveContext.Provider value={live}>
-        <div className="app">
-          <nav className="sidebar" aria-label="Main">
-            <div className="brand">Ledger</div>
-            {routes.map((r) => (
-              <a key={r.path} href={`#/${r.path}`} className={`nav-link${active === r.path ? ' active' : ''}`}>
-                {r.title}
-              </a>
-            ))}
-            <div className="sidebar-footer">
-              <span>
-                {user.displayName} {isAdmin && <span className="badge admin">admin</span>}
-              </span>
-              <span className={`live${live.connected ? ' on' : ''}`}>{live.connected ? 'Live' : 'Offline'}</span>
-              <button className="btn link" style={{ padding: 0, textAlign: 'left' }} onClick={logout}>Log out</button>
-            </div>
-          </nav>
+        <div className={`app${collapsed ? ' collapsed' : ''}`}>
+          <Sidebar active={active} user={user} collapsed={collapsed} onToggleCollapsed={() => setCollapsed((c) => !c)}
+            theme={theme} onToggleTheme={toggleTheme} onLogout={logout} />
           <main className="main">
             {active === 'dashboard' && <Dashboard />}
             {active === 'accounts' && <AccountsPage />}

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { api, downloadFile } from '../lib/api'
 import { date, label, money, newIdempotencyKey } from '../lib/format'
 import { useLive } from '../lib/live'
@@ -7,6 +7,13 @@ import { useAsync } from '../lib/useAsync'
 import { ErrorBox, Field, Modal } from '../components/Modal'
 
 const PAGE_SIZE = 25
+
+// The sidebar's quick-add links to #/transactions?new=1; read it straight from the hash.
+function subscribeHash(onChange: () => void) {
+  window.addEventListener('hashchange', onChange)
+  return () => window.removeEventListener('hashchange', onChange)
+}
+const wantsNewFromHash = () => new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('new') === '1'
 
 export function TransactionsPage() {
   const { version, notify } = useLive()
@@ -29,6 +36,12 @@ export function TransactionsPage() {
 
   const names = new Map((accounts.data ?? []).map((a) => [a.id, a.name]))
   const activeAccounts = (accounts.data ?? []).filter((a) => !a.archived)
+  const wantsNew = useSyncExternalStore(subscribeHash, wantsNewFromHash)
+  const showRecord = modal === 'record' || (wantsNew && modal === null && activeAccounts.length > 0)
+  const closeRecord = () => {
+    setModal(null)
+    if (wantsNew) window.location.replace('#/transactions')
+  }
 
   // Signed from the point of view of the filtered account, or of "my money" overall.
   function signed(t: Transaction) {
@@ -126,7 +139,7 @@ export function TransactionsPage() {
         )}
       </div>
 
-      {modal === 'record' && <RecordForm accounts={activeAccounts} categories={categories.data ?? []} onClose={() => setModal(null)} onSaved={() => { setModal(null); txs.reload() }} />}
+      {showRecord && <RecordForm accounts={activeAccounts} categories={categories.data ?? []} onClose={closeRecord} onSaved={() => { closeRecord(); txs.reload() }} />}
       {modal === 'transfer' && <TransferForm accounts={activeAccounts} onClose={() => setModal(null)} onSaved={() => { setModal(null); txs.reload() }} />}
       {modal && typeof modal === 'object' && <EditForm tx={modal} categories={categories.data ?? []} onClose={() => setModal(null)} onSaved={() => { setModal(null); txs.reload() }} />}
     </>
