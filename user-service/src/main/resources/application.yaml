@@ -2,9 +2,11 @@ spring:
   application:
     name: user-service
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/ledger_db}
-    username: ${SPRING_DATASOURCE_USERNAME:ledger_user}
-    password: ${SPRING_DATASOURCE_PASSWORD:ledger_pass}
+    # Either a full SPRING_DATASOURCE_URL (Docker Compose) or the separate DB_* parts that
+    # hosts like Render provide; local defaults otherwise.
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:ledger_db}}
+    username: ${SPRING_DATASOURCE_USERNAME:${DB_USER:ledger_user}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${DB_PASSWORD:ledger_pass}}
   jpa:
     hibernate:
       ddl-auto: validate

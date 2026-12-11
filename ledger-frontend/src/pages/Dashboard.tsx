@@ -45,6 +45,9 @@ export function Dashboard() {
               <div>
                 <div className="stat-label">Net worth</div>
                 <div className="hero-amount">{money(s.netWorth, s.baseCurrency)}</div>
+                {s.unconvertedCurrencies.length > 0 && (
+                  <div className="small muted">Not included (no exchange rate): {s.unconvertedCurrencies.join(', ')}</div>
+                )}
               </div>
               <dl className="month-stats" aria-label={`${monthLabel(s.month)} so far`}>
                 <div><dt>Income</dt><dd className="pos">{money(s.monthIncome, s.baseCurrency)}</dd></div>
