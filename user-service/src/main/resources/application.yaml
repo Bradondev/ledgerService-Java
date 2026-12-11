@@ -1,0 +1,42 @@
+spring:
+  application:
+    name: user-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/ledger_db}
+    username: ${SPRING_DATASOURCE_USERNAME:ledger_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:ledger_pass}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    # Both services share one Postgres database, so each keeps its own
+    # Flyway history table to avoid version-number collisions.
+    table: flyway_history_user_service
+    baseline-on-migrate: true
+    baseline-version: 0
+
+server:
+  port: ${PORT:8081}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+app:
+  jwt:
+    # Must be the same value in user-service and ledger-service, and at least
+    # 32 characters. The default is for local development only.
+    secret: ${JWT_SECRET:dev-only-secret-change-me-0123456789abcdef}
+    ttl: ${JWT_TTL:PT8H}
+    issuer: ledger-user-service
+  cors:
+    allowed-origins: ${APP_CORS_ORIGINS:http://localhost:5173}
+  # Optional: creates (or promotes) this user as ADMIN on startup.
+  bootstrap-admin:
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
