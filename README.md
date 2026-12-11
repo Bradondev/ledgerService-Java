@@ -11,7 +11,8 @@ ledger with net worth, cash flow and budgets.
 | `ledger-frontend` | React 19 + Vite, served by nginx in Docker | 5173 |
 | Postgres 16 | shared database, one Flyway history table per service | 5432 |
 
-**Deployment URL:** not deployed yet. See [Deploying](#deploying).
+**Deployment URL:** https://ledger-frontend-lwoc.onrender.com (Render free plan: the first request after
+idle time can take up to a minute while the services wake up).
 
 ## Team
 
@@ -193,7 +194,8 @@ Each folder has its own Dockerfile, so any container host works. Give both servi
 
 ## Known limitations
 
-- **Not deployed yet.** There is no public URL until the steps in [Deploying](#deploying) are done.
+- **Free hosting:** on Render's free plan the services sleep when idle (slow first request) and the free
+  database expires after 30 days.
 - **Plaid** has only been run against a local mock so far; real sandbox keys still need to be set and
   tested end to end.
 - **Suspending a user** blocks new logins, but a token they already hold stays valid until it expires
