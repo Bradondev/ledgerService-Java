@@ -10,6 +10,7 @@ RUN npm run build
 FROM nginx:alpine
 # The image's entrypoint renders /etc/nginx/templates/*.template into conf.d with envsubst.
 COPY nginx.conf.template /etc/nginx/templates/default.conf.template
+COPY --chmod=755 15-normalize-service-urls.envsh /docker-entrypoint.d/
 COPY --from=build /app/dist /usr/share/nginx/html
 # Defaults match docker-compose; Render overrides PORT and the two service URLs.
 ENV PORT=80 \
