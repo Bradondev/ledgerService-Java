@@ -152,19 +152,44 @@ Errors always come back as `{"timestamp","status","error","message"}`.
 | `PLAID_CLIENT_ID`, `PLAID_SECRET`, `PLAID_ENV` | ledger-service | `sandbox` or `production` |
 | `PLAID_SYNC_INTERVAL` | ledger-service | ISO-8601 duration, default `PT6H` |
 | `APP_CORS_ORIGINS` | both | only needed if the frontend is served from a different origin |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | both | alternative to `SPRING_DATASOURCE_*` (what Render provides) |
 | `PORT` | both | defaults 8081 / 8080 |
+| `USER_SERVICE_URL`, `LEDGER_SERVICE_URL`, `PORT` | frontend | where nginx proxies the API; defaults match docker-compose |
 
 ## Deploying
 
-Each folder has its own Dockerfile, so any host that runs containers will work: Render, Railway,
-Fly.io, or a single VM with `docker compose`. The simplest setup:
+### Render (Blueprint)
 
-1. A managed Postgres (Neon, Render, Railway). Point `SPRING_DATASOURCE_*` at it for **both** services.
-2. Deploy `user-service` and `ledger-service` as web services with the variables above. Use a long
-   random `JWT_SECRET` and `APP_ENCRYPTION_KEY`, and real admin credentials.
-3. Deploy `ledger-frontend`. Its `nginx.conf` proxies `/api/...` to hosts named `user-service` and
-   `backend`. On a platform without docker-compose networking, change those two `proxy_pass` hosts to
-   the deployed service URLs. The browser then talks to a single origin, so no CORS setup is needed.
+[`render.yaml`](render.yaml) describes the whole stack on Render's free plan: a Postgres database, the
+two Spring services and the frontend. `JWT_SECRET` and `APP_ENCRYPTION_KEY` are generated for you.
+
+1. In the [Render dashboard](https://dashboard.render.com): **New > Blueprint**, connect GitHub, pick this
+   repository and the branch to deploy (`main` once the PR is merged).
+2. Render asks for the values it can't generate:
+   - `ADMIN_EMAIL`, `ADMIN_PASSWORD`: your admin login
+   - `PLAID_CLIENT_ID`, `PLAID_SECRET`: sandbox keys (optional; only bank linking needs them)
+   - `USER_SERVICE_URL`, `LEDGER_SERVICE_URL`: enter
+     `https://ledger-user-service.onrender.com` and `https://ledger-service.onrender.com`
+3. Click **Apply**. The first build takes several minutes.
+4. Check the real URLs on each service's page. If Render added a suffix (because a name was taken),
+   update `USER_SERVICE_URL` / `LEDGER_SERVICE_URL` on **ledger-frontend** (no trailing slash) and
+   redeploy it.
+5. Open the **ledger-frontend** URL. That's the app's public URL; put it at the top of this README.
+
+How it fits together: the browser only talks to the frontend; its nginx (`ledger-frontend/nginx.conf.template`)
+proxies `/api/auth`, `/api/users` and `/api/admin/users` to user-service and the rest of `/api` to
+ledger-service, so no CORS setup is needed. The services read the database from `DB_HOST`, `DB_PORT`,
+`DB_NAME`, `DB_USER` and `DB_PASSWORD`, which the Blueprint fills in from the database.
+
+Free plan notes: services sleep after about 15 minutes idle and take up to a minute to wake on the next
+request (open the app a few minutes before a demo), and the free database expires after 30 days unless
+upgraded.
+
+### Other hosts
+
+Each folder has its own Dockerfile, so any container host works. Give both services the same
+`JWT_SECRET`, either `SPRING_DATASOURCE_URL` or the `DB_*` variables, and set the frontend's `PORT`,
+`USER_SERVICE_URL` and `LEDGER_SERVICE_URL`.
 
 ## Known limitations
 

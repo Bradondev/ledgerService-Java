@@ -1,0 +1,92 @@
+# Render Blueprint: Postgres + user-service + ledger-service + frontend.
+# In Render: New > Blueprint > pick this repo/branch. See "Deploying" in README.md.
+#
+# Everything is on the free plan. To avoid depending on private networking (limited on
+# free instances), the frontend's nginx reaches the two APIs through their public https
+# URLs (USER_SERVICE_URL / LEDGER_SERVICE_URL), entered after the first deploy.
+
+databases:
+  - name: ledger-db
+    plan: free
+    databaseName: ledger_db
+    user: ledger_user
+
+envVarGroups:
+  # Both services sign/verify the same JWTs, so they must share one secret.
+  - name: ledger-shared
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      # Fits Spring Boot into a 512 MB free instance.
+      - key: JAVA_TOOL_OPTIONS
+        value: -XX:MaxRAMPercentage=70 -XX:+UseSerialGC -Xss512k -XX:TieredStopAtLevel=1
+
+services:
+  - type: web
+    name: ledger-user-service
+    runtime: docker
+    plan: free
+    dockerContext: ./user-service
+    dockerfilePath: ./user-service/Dockerfile
+    healthCheckPath: /actuator/health
+    envVars:
+      - fromGroup: ledger-shared
+      - key: DB_HOST
+        fromDatabase: { name: ledger-db, property: host }
+      - key: DB_PORT
+        fromDatabase: { name: ledger-db, property: port }
+      - key: DB_NAME
+        fromDatabase: { name: ledger-db, property: database }
+      - key: DB_USER
+        fromDatabase: { name: ledger-db, property: user }
+      - key: DB_PASSWORD
+        fromDatabase: { name: ledger-db, property: password }
+      # First admin account, created on startup. Render asks for these when the Blueprint is applied.
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+
+  - type: web
+    name: ledger-service
+    runtime: docker
+    plan: free
+    dockerContext: ./ledger-service
+    dockerfilePath: ./ledger-service/Dockerfile
+    healthCheckPath: /actuator/health
+    envVars:
+      - fromGroup: ledger-shared
+      - key: DB_HOST
+        fromDatabase: { name: ledger-db, property: host }
+      - key: DB_PORT
+        fromDatabase: { name: ledger-db, property: port }
+      - key: DB_NAME
+        fromDatabase: { name: ledger-db, property: database }
+      - key: DB_USER
+        fromDatabase: { name: ledger-db, property: user }
+      - key: DB_PASSWORD
+        fromDatabase: { name: ledger-db, property: password }
+      - key: APP_ENCRYPTION_KEY
+        generateValue: true
+      # Free sandbox keys from https://dashboard.plaid.com (Developers > Keys). Optional:
+      # without them everything works except bank linking.
+      - key: PLAID_CLIENT_ID
+        sync: false
+      - key: PLAID_SECRET
+        sync: false
+      - key: PLAID_ENV
+        value: sandbox
+
+  - type: web
+    name: ledger-frontend
+    runtime: docker
+    plan: free
+    dockerContext: ./ledger-frontend
+    dockerfilePath: ./ledger-frontend/Dockerfile
+    envVars:
+      # The two API services' public URLs, e.g. https://ledger-user-service.onrender.com
+      # (no trailing slash). Copy them from each service's page after the first deploy.
+      - key: USER_SERVICE_URL
+        sync: false
+      - key: LEDGER_SERVICE_URL
+        sync: false
