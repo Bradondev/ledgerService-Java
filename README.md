@@ -39,6 +39,7 @@ Solo project: Brandon ([Bradondev](https://github.com/Bradondev)).
 - **Accounts view:** accounts shown as a scrollable stack of cards; opening one shows its balance
   history and recent activity.
 - **Budgets:** monthly limits per category, with a live alert the first time one goes over.
+- **AI insights:** Claude reads the month's numbers and points out what stands out, on demand.
 - **Real-time:** Server-Sent Events push changes to every open tab.
 
 ## APIs used
@@ -48,8 +49,12 @@ Solo project: Brandon ([Bradondev](https://github.com/Bradondev)).
 | **Ledger REST API** (this project) | Private: JWT bearer token | Everything the frontend does: accounts, transactions, budgets, summaries, admin. See [Authentication and authorization](#authentication-and-authorization). |
 | **[Plaid](https://plaid.com/docs/)** | Private: client ID + secret, per-bank access tokens | Links real bank accounts; imports accounts, balances and transactions, then keeps them in sync on a schedule. |
 | **[Frankfurter](https://frankfurter.dev/)** | Public: no key | Daily ECB exchange rates, used to convert every account into your base currency for net worth and summaries. |
+| **[Claude API](https://docs.anthropic.com/)** (Anthropic) | Private: API key (`ANTHROPIC_API_KEY`) | AI insights on the dashboard: reads the month's totals, categories, cash flow and budgets and returns a headline plus 3-5 specific observations and next steps. |
 
-Plaid's free sandbox is enough for development and demos. Frankfurter has no key and no published
+Plaid's free sandbox is enough for development and demos. Claude is called only when you press
+**Generate** on the AI insights card (model `claude-opus-5-5`, low effort, structured JSON output, 60 s
+timeout); it receives aggregates only, never account names, institutions or individual transactions,
+and a repeat click within 30 seconds reuses the last answer. Frankfurter has no key and no published
 rate limit; ledger-service caches rates for an hour.
 
 ## Data model
@@ -137,7 +142,7 @@ the token and ids as it goes.
 | Service | Endpoints |
 |---|---|
 | user-service | `POST /api/auth/register`, `POST /api/auth/login`, `GET/PATCH/DELETE /api/users/me`, `PUT /api/users/me/password`, `GET/PATCH/DELETE /api/admin/users[/{id}]` (ADMIN) |
-| ledger-service | `/api/accounts` (CRUD, `/{id}/balance`, `/{id}/history`), `/api/transactions` (CRUD, `/transfer`, `/export`, `/categories`), `/api/budgets` (CRUD), `/api/summary`, `/api/summary/net-worth-history`, `/api/fx/latest`, `/api/fx/convert`, `/api/plaid/*`, `/api/connections`, `/api/events/stream`, `/api/admin/ledger/*` (ADMIN) |
+| ledger-service | `/api/accounts` (CRUD, `/{id}/balance`, `/{id}/history`), `/api/transactions` (CRUD, `/transfer`, `/export`, `/categories`), `/api/budgets` (CRUD), `/api/summary`, `/api/summary/net-worth-history`, `/api/insights` (GET last, POST generate), `/api/fx/latest`, `/api/fx/convert`, `/api/plaid/*`, `/api/connections`, `/api/events/stream`, `/api/admin/ledger/*` (ADMIN) |
 
 Errors always come back as `{"timestamp","status","error","message"}`.
 
@@ -151,6 +156,8 @@ Errors always come back as `{"timestamp","status","error","message"}`.
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | user-service | creates or promotes the first admin at startup |
 | `APP_ENCRYPTION_KEY` | ledger-service | encrypts Plaid access tokens; changing it means re-linking banks |
 | `PLAID_CLIENT_ID`, `PLAID_SECRET`, `PLAID_ENV` | ledger-service | `sandbox` or `production` |
+| `ANTHROPIC_API_KEY` | ledger-service | Claude API key for AI insights; leave empty to turn the feature off |
+| `AI_MODEL` | ledger-service | Claude model for insights, default `claude-opus-5-5` |
 | `PLAID_SYNC_INTERVAL` | ledger-service | ISO-8601 duration, default `PT6H` |
 | `APP_CORS_ORIGINS` | both | only needed if the frontend is served from a different origin |
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | both | alternative to `SPRING_DATASOURCE_*` (what Render provides) |
@@ -169,6 +176,7 @@ two Spring services and the frontend. `JWT_SECRET` and `APP_ENCRYPTION_KEY` are 
 2. Render asks for the values it can't generate:
    - `ADMIN_EMAIL`, `ADMIN_PASSWORD`: your admin login
    - `PLAID_CLIENT_ID`, `PLAID_SECRET`: sandbox keys (optional; only bank linking needs them)
+   - `ANTHROPIC_API_KEY`: a Claude API key (optional; only AI insights needs it)
    - `USER_SERVICE_URL`, `LEDGER_SERVICE_URL`: enter
      `https://ledger-user-service.onrender.com` and `https://ledger-service.onrender.com`
 3. Click **Apply**. The first build takes several minutes.
@@ -203,3 +211,4 @@ Each folder has its own Dockerfile, so any container host works. Give both servi
 - **The JWT is kept in the browser's localStorage**, so it would be exposed to any XSS bug in the frontend.
 - **Currencies Frankfurter doesn't cover** are left out of net worth and summaries (the dashboard names them under net worth).
 - **Budgets** are monthly only, one per category.
+- **AI insights** are kept in memory per user (lost on restart) and cost a few cents per generation.

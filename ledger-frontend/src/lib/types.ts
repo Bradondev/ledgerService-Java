@@ -131,3 +131,12 @@ export interface SyncResult {
   balanceAdjustments: number
   syncedAt: string
 }
+
+export interface Insights {
+  configured: boolean
+  model: string
+  month: string | null
+  headline: string | null
+  insights: string[]
+  generatedAt: string | null
+}

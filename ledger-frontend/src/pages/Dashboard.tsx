@@ -8,9 +8,10 @@ import { useAsync } from '../lib/useAsync'
 import { DonutChart, LineChart } from '../components/Charts'
 import { ErrorBox } from '../components/Modal'
 import { PageTitle } from '../components/PageTitle'
+import { InsightsCard } from '../components/InsightsCard'
 import { BudgetMeter } from './BudgetsPage'
 
-// Kept deliberately small: one overview card, then spending and budgets. Account and
+// Kept deliberately small: one overview card, AI insights, then spending and budgets. Account and
 // transaction detail live on their own pages.
 
 // Categorical order for spending slices; the 5th+ categories fold into "Other" (grey).
@@ -69,6 +70,8 @@ export function Dashboard() {
                 value: p.netWorth,
               }))} />
           </section>
+
+          <InsightsCard currency={s.baseCurrency} />
 
           <div className="grid cols-2">
             <section className="card">

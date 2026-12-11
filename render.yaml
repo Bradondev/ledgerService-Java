@@ -76,6 +76,10 @@ services:
         sync: false
       - key: PLAID_ENV
         value: sandbox
+      # Claude API key for AI insights (https://console.anthropic.com). Optional:
+      # without it the dashboard's AI insights card says it is off.
+      - key: ANTHROPIC_API_KEY
+        sync: false
 
   - type: web
     name: ledger-frontend
