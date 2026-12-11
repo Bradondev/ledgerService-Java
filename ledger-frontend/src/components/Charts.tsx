@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useState } from 'react'
-import { compactMoney, money, monthLabel } from '../lib/format'
+import { compactMoney, money } from '../lib/format'
 
 // Hand-rolled SVG charts (no chart library). Conventions: thin marks, 4px
 // rounded bar ends anchored to the baseline, 2px lines, recessive grid,
@@ -51,15 +51,24 @@ function Tooltip({ tip }: { tip: Tip | null }) {
   return <div className="tooltip" style={{ left: `${tip.x}%`, top: `${tip.y}%` }}>{tip.content}</div>
 }
 
-// Catmull-Rom spline through the points, as cubic Beziers, for the soft curve in the design.
+// Monotone cubic (Fritsch-Carlson) curve: smooth like the design, but it never bulges past
+// the data, so the line can't show peaks or dips that didn't happen.
 function smoothPath(pts: [number, number][]) {
   if (pts.length < 3) return pts.map(([px, py], i) => `${i ? 'L' : 'M'}${px},${py}`).join(' ')
+  const n = pts.length
+  const dx = pts.slice(1).map((p, i) => p[0] - pts[i][0])
+  const slope = pts.slice(1).map((p, i) => (p[1] - pts[i][1]) / dx[i])
+  const m = pts.map((_, i) => {
+    if (i === 0) return slope[0]
+    if (i === n - 1) return slope[n - 2]
+    const a = slope[i - 1], b = slope[i]
+    // Flat at local extremes; otherwise a harmonic mean keeps the curve inside each segment's range.
+    return a * b <= 0 ? 0 : (2 * a * b) / (a + b)
+  })
   let d = `M${pts[0][0]},${pts[0][1]}`
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[i - 1] ?? pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] ?? p2
-    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6]
-    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6]
-    d += ` C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${p2[0]},${p2[1]}`
+  for (let i = 0; i < n - 1; i++) {
+    const h = dx[i] / 3
+    d += ` C${pts[i][0] + h},${pts[i][1] + m[i] * h} ${pts[i + 1][0] - h},${pts[i + 1][1] - m[i + 1] * h} ${pts[i + 1][0]},${pts[i + 1][1]}`
   }
   return d
 }
@@ -134,84 +143,6 @@ export function LineChart({ points, currency, height: fixedHeight, ariaLabel = '
         ))}
       </svg>
       <Tooltip tip={tip} />
-    </div>
-  )
-}
-
-// Income vs expenses per month: two series, legend + direct tooltip.
-export function CashflowChart({ months, currency, height: fixedHeight }: {
-  months: { month: string; income: number; expenses: number }[]
-  currency: string
-  height?: number
-}) {
-  const [hover, setHover] = useState<number | null>(null)
-  const [ref, W] = useChartWidth()
-  const height = fixedHeight ?? autoHeight(W)
-  const ticks = niceTicks(0, Math.max(1, ...months.flatMap((m) => [m.income, m.expenses])))
-  const hi = ticks[ticks.length - 1]
-  const plotW = W - PAD.left - PAD.right, plotH = height - PAD.top - PAD.bottom
-  const band = plotW / months.length
-  const barW = Math.min(22, (band - 14) / 2)
-  const y = (v: number) => PAD.top + plotH - (v / hi) * plotH
-  const bar = (cx: number, v: number, color: string) => {
-    const top = y(v), h = PAD.top + plotH - top
-    if (h <= 0) return null
-    const r = Math.min(4, h, barW / 2)
-    // Rounded top, square bottom anchored to the baseline.
-    return <path d={`M${cx},${top + h} V${top + r} q0,-${r} ${r},-${r} H${cx + barW - r} q${r},0 ${r},${r} V${top + h} Z`} fill={color} />
-  }
-  const tip: Tip | null = hover === null ? null : {
-    x: ((PAD.left + band * hover + band / 2) / W) * 100,
-    y: (y(Math.max(months[hover].income, months[hover].expenses)) / height) * 100,
-    content: <>{monthLabel(months[hover].month)} · in <b>{money(months[hover].income, currency)}</b> · out <b>{money(months[hover].expenses, currency)}</b></>,
-  }
-
-  return (
-    <div className="chart" ref={ref} onMouseLeave={() => setHover(null)}>
-      <div className="legend">
-        <span><i style={{ background: 'var(--series-1)' }} />Income</span>
-        <span><i style={{ background: 'var(--series-2)' }} />Expenses</span>
-      </div>
-      <svg viewBox={`0 0 ${W} ${height}`} role="img" aria-label="Income and expenses by month">
-        {ticks.map((t) => (
-          <g key={t}>
-            <line x1={PAD.left} x2={W - PAD.right} y1={y(t)} y2={y(t)} stroke="var(--grid)" />
-            <text x={PAD.left - 8} y={y(t) + 4} textAnchor="end">{compactMoney(t, currency)}</text>
-          </g>
-        ))}
-        {months.map((m, i) => {
-          const start = PAD.left + band * i + (band - barW * 2 - 2) / 2
-          return (
-            <g key={m.month} onMouseEnter={() => setHover(i)}>
-              <rect x={PAD.left + band * i} y={PAD.top} width={band} height={plotH} fill={hover === i ? 'var(--surface-2)' : 'transparent'} />
-              {bar(start, m.income, 'var(--series-1)')}
-              {bar(start + barW + 2, m.expenses, 'var(--series-2)')}
-              {(months.length - 1 - i) % labelStep(months.length, plotW) === 0 &&
-                <text x={PAD.left + band * i + band / 2} y={height - 6} textAnchor="middle">{monthLabel(m.month)}</text>}
-            </g>
-          )
-        })}
-      </svg>
-      <Tooltip tip={tip} />
-    </div>
-  )
-}
-
-// Ranked magnitudes (spending by category): one hue, direct value labels.
-export function HBarChart({ rows, currency }: { rows: { label: string; value: number }[]; currency: string }) {
-  if (rows.length === 0) return <p className="muted">No spending this month.</p>
-  const max = Math.max(...rows.map((r) => r.value))
-  return (
-    <div>
-      {rows.map((r) => (
-        <div key={r.label} title={`${r.label}: ${money(r.value, currency)}`} style={{ display: 'grid', gridTemplateColumns: '130px 1fr auto', gap: 10, alignItems: 'center', marginBottom: 8 }}>
-          <span className="small" style={{ color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.label}</span>
-          <div style={{ height: 10 }}>
-            <div style={{ width: `${Math.max(2, (r.value / max) * 100)}%`, height: '100%', background: 'var(--seq-bar)', borderRadius: '0 4px 4px 0' }} />
-          </div>
-          <span className="small num">{money(r.value, currency)}</span>
-        </div>
-      ))}
     </div>
   )
 }

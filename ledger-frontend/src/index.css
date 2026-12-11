@@ -209,9 +209,7 @@ button, input, select { font: inherit; color: inherit; }
 .grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 /* Reflowing grids: 2 columns on laptops, 3 on 1080p/1440p desktops, more only on ultra-wide screens. */
-.grid.dash-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(460px, 22vw)), 1fr)); }
 .grid.fill-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
-.grid.hero { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
 .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; min-width: 0; box-shadow: var(--shadow); }
 .card h2 { margin-bottom: 14px; }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
@@ -224,20 +222,15 @@ button, input, select { font: inherit; color: inherit; }
 .pos { color: var(--good-text); }
 .neg { color: var(--critical-text); }
 
-/* Net-worth hero, styled after the reference's card */
-.hero-card { position: relative; overflow: hidden; padding: 26px 28px; }
-.hero-card::after {
-  content: ''; position: absolute; right: -60px; top: -80px; width: 240px; height: 240px; border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%); pointer-events: none;
-}
-.hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-.hero-amount { font-size: clamp(2rem, 1.4rem + 1.6vw, 3.4rem); font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; margin: 6px 0 18px; line-height: 1.1; }
-.hero-stats { display: flex; gap: 28px; flex-wrap: wrap; }
-.hero-stats div { display: flex; flex-direction: column; }
-.hero-stats strong { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
-.month-tiles { display: grid; gap: 10px; }
-.tile { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; border-radius: var(--radius-sm); background: var(--surface-2); }
-.tile strong { font-variant-numeric: tabular-nums; font-size: 1.05rem; }
+/* Dashboard overview: net worth, this month's numbers, and the trend in one card */
+.hero-amount { font-size: clamp(2rem, 1.4rem + 1.6vw, 3.4rem); font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; margin: 4px 0 0; line-height: 1.1; }
+.dash { display: grid; gap: 18px; }
+.overview { padding: clamp(20px, 2vw, 32px); }
+.overview-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px 32px; flex-wrap: wrap; }
+.month-stats { display: flex; gap: clamp(20px, 3vw, 48px); margin: 0; flex-wrap: wrap; }
+.month-stats dt { font-size: 0.82rem; color: var(--text-muted); }
+.month-stats dd { margin: 2px 0 0; font-size: 1.2rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.overview-chart-head { margin: 24px 0 4px; }
 
 /* Pills: dropdown-look labels and segmented toggles from the reference */
 .pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: var(--surface-2); color: var(--text-secondary); font-size: 0.88rem; }
@@ -314,9 +307,6 @@ input:focus, select:focus, .btn:focus-visible { outline: 2px solid var(--focus);
 .donut-segment { transition: opacity 0.15s; cursor: pointer; }
 
 /* ---------- Responsive ---------- */
-@media (max-width: 1080px) {
-  .grid.hero { grid-template-columns: 1fr; }
-}
 @media (max-width: 860px) {
   /* Phones always get the icon rail; there's no room for the full menu. */
   .app, .app.collapsed { grid-template-columns: 72px 1fr; }
@@ -336,6 +326,8 @@ input:focus, select:focus, .btn:focus-visible { outline: 2px solid var(--focus);
   .main { padding: 20px 16px; }
   .grid.cols-3, .grid.cols-2 { grid-template-columns: 1fr; }
   .hero-amount { font-size: 2rem; }
+  .month-stats { display: grid; grid-template-columns: repeat(3, auto); width: 100%; justify-content: space-between; gap: 12px; }
+  .month-stats dd { font-size: 1rem; }
   .donut-wrap { grid-template-columns: 1fr; justify-items: center; }
   .donut { width: 180px; }
   .donut-legend { width: 100%; }
