@@ -11,6 +11,12 @@ ledger with net worth, cash flow and budgets.
 | `ledger-frontend` | React 19 + Vite, served by nginx in Docker | 5173 |
 | Postgres 16 | shared database, one Flyway history table per service | 5432 |
 
+**Deployment URL:** not deployed yet. See [Deploying](#deploying).
+
+## Team
+
+Solo project: Brandon ([Bradondev](https://github.com/Bradondev)).
+
 ## Features
 
 - **Auth & roles:** register and log in, JWT (HS256) shared by both services, `NORMAL` / `ADMIN`
@@ -27,10 +33,71 @@ ledger with net worth, cash flow and budgets.
   - each balance is reconciled with what the bank reports
   - access tokens are stored encrypted
 - **Multi-currency:** live ECB rates from Frankfurter convert everything into your base currency.
-- **Dashboard:** net worth, assets and liabilities, a 12-month net-worth history, monthly cash flow,
-  spending by category, totals per institution.
+- **Dashboard:** net worth with a 6- or 12-month trend, this month's income / spent / saved, spending
+  by category, and the budgets closest to their limit.
+- **Accounts view:** accounts shown as a scrollable stack of cards; opening one shows its balance
+  history and recent activity.
 - **Budgets:** monthly limits per category, with a live alert the first time one goes over.
 - **Real-time:** Server-Sent Events push changes to every open tab.
+
+## APIs used
+
+| API | Type | How it's used |
+|---|---|---|
+| **Ledger REST API** (this project) | Private: JWT bearer token | Everything the frontend does: accounts, transactions, budgets, summaries, admin. See [Authentication and authorization](#authentication-and-authorization). |
+| **[Plaid](https://plaid.com/docs/)** | Private: client ID + secret, per-bank access tokens | Links real bank accounts; imports accounts, balances and transactions, then keeps them in sync on a schedule. |
+| **[Frankfurter](https://frankfurter.dev/)** | Public: no key | Daily ECB exchange rates, used to convert every account into your base currency for net worth and summaries. |
+
+Plaid's free sandbox is enough for development and demos. Frankfurter has no key and no published
+rate limit; ledger-service caches rates for an hour.
+
+## Data model
+
+PostgreSQL 16. Each service owns its tables and migrates them with Flyway
+(`*/src/main/resources/db/migration`).
+
+| Table | Service | What it holds |
+|---|---|---|
+| `users` | user-service | email, BCrypt `password_hash`, `display_name`, `user_type` (`NORMAL` / `ADMIN`), `user_status` (`VERIFIED` / `UNVERIFIED` / `SUSPENDED`), `base_currency`, `last_login_at` |
+| `accounts` | ledger-service | one row per account: `owner_id`, `account_type` (`ASSET` / `LIABILITY` / ...), `subtype` (checking, credit card, loan...), `currency`, `institution`, `mask`, `source` (`MANUAL` / `PLAID` / `SYSTEM`), `archived` |
+| `transactions` | ledger-service | one business event: `transaction_type` (income, expense, transfer, adjustment, reversal), `amount`, `currency`, `from_account_id` / `to_account_id`, `category`, `merchant_name`, `occurred_at`, unique `idempotency_key`, `status` (`POSTED` / `REVERSED`), `reverses_transaction_id` |
+| `ledger_entries` | ledger-service | the double-entry lines behind each transaction: `account_id`, `amount > 0`, `entry_type` (`DEBIT` / `CREDIT`), `effective_at`. Every transaction's debits equal its credits. |
+| `budgets` | ledger-service | `owner_id`, `category`, `monthly_limit`, `currency`, `last_alerted_month` |
+| `plaid_connections` | ledger-service | one per linked bank: encrypted `access_token`, `institution_name`, `sync_cursor`, `status`, `last_synced_at` |
+
+```
+users 1 ──< accounts 1 ──< ledger_entries >── 1 transactions
+users 1 ──< budgets
+users 1 ──< plaid_connections 1 ──< accounts (bank-linked ones)
+```
+
+Balances are never stored: an account's balance at any time is the sum of its ledger entries up to
+then, which is how balance history and "as of" balances work. `owner_id` refers to `users.id` across
+the service boundary, so it is not a database foreign key.
+
+## Authentication and authorization
+
+- **Login:** `POST /api/auth/register` and `POST /api/auth/login` (user-service) check the password
+  against its BCrypt hash and return a JWT signed with HS256 using `JWT_SECRET`. The token's subject
+  is the user's id, it carries the user's role, and it expires after `JWT_TTL` (default 8 hours).
+  Suspended users can't log in.
+- **Every other request** must send `Authorization: Bearer <token>`. Both services validate the
+  signature with the same `JWT_SECRET` (Spring Security OAuth2 resource server); a missing, expired or
+  tampered token gets **401**.
+- **Roles (RBAC):**
+  - `NORMAL`: manages only their own accounts, transactions, budgets, bank links and profile.
+  - `ADMIN`: everything above, plus `/api/admin/**`, which lists, suspends, re-roles and deletes users
+    (user-service), and shows platform stats and forces bank syncs (ledger-service).
+  - Enforced twice: `hasRole("ADMIN")` on `/api/admin/**` in each `SecurityConfig`, and
+    `@PreAuthorize("hasRole('ADMIN')")` on the admin controllers. A `NORMAL` user gets **403**.
+  - The first admin comes from `ADMIN_EMAIL` / `ADMIN_PASSWORD` at startup; admins can promote others.
+- **Data ownership:** the ledger reads the user id from the verified token (`CurrentUser.id(jwt)`), never
+  from the request body, and scopes every query to it, so one user can't read or change another's data.
+- **Secrets:** come only from environment variables (`.env` is git-ignored). Plaid access tokens are
+  encrypted at rest with `APP_ENCRYPTION_KEY`.
+
+Quick check with Postman (`postman/ledger.postman_collection.json`): `GET /api/accounts` without a token
+returns 401, with a token returns 200; `GET /api/admin/users` as a `NORMAL` user returns 403.
 
 ## Run it locally (Docker)
 
@@ -79,6 +146,7 @@ Errors always come back as `{"timestamp","status","error","message"}`.
 |---|---|---|
 | `SPRING_DATASOURCE_URL` / `_USERNAME` / `_PASSWORD` | both | Postgres connection |
 | `JWT_SECRET` | both | **must be identical**, at least 32 characters |
+| `JWT_TTL` | user-service | token lifetime, ISO-8601 duration, default `PT8H` |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | user-service | creates or promotes the first admin at startup |
 | `APP_ENCRYPTION_KEY` | ledger-service | encrypts Plaid access tokens; changing it means re-linking banks |
 | `PLAID_CLIENT_ID`, `PLAID_SECRET`, `PLAID_ENV` | ledger-service | `sandbox` or `production` |
@@ -97,3 +165,14 @@ Fly.io, or a single VM with `docker compose`. The simplest setup:
 3. Deploy `ledger-frontend`. Its `nginx.conf` proxies `/api/...` to hosts named `user-service` and
    `backend`. On a platform without docker-compose networking, change those two `proxy_pass` hosts to
    the deployed service URLs. The browser then talks to a single origin, so no CORS setup is needed.
+
+## Known limitations
+
+- **Not deployed yet.** There is no public URL until the steps in [Deploying](#deploying) are done.
+- **Plaid** has only been run against a local mock so far; real sandbox keys still need to be set and
+  tested end to end.
+- **Suspending a user** blocks new logins, but a token they already hold stays valid until it expires
+  (`JWT_TTL`, 8 hours by default). There are no refresh tokens or token revocation.
+- **The JWT is kept in the browser's localStorage**, so it would be exposed to any XSS bug in the frontend.
+- **Currencies Frankfurter doesn't cover** are left out of net worth and summaries (the dashboard names them under net worth).
+- **Budgets** are monthly only, one per category.
