@@ -47,6 +47,12 @@ app:
   encryption-key: ${APP_ENCRYPTION_KEY:dev-only-encryption-key-change-me}
   fx:
     base-url: ${FX_BASE_URL:https://api.frankfurter.dev/v1}
+  # Claude (Anthropic) for AI spending insights. Without a key the feature is off.
+  ai:
+    anthropic-api-key: ${ANTHROPIC_API_KEY:}
+    model: ${AI_MODEL:claude-opus-5-5}
+    # Only for tests / local mocks.
+    base-url: ${ANTHROPIC_BASE_URL:}
   plaid:
     client-id: ${PLAID_CLIENT_ID:}
     secret: ${PLAID_SECRET:}

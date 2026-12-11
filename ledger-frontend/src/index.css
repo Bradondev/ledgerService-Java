@@ -434,3 +434,11 @@ input:focus, select:focus, .btn:focus-visible { outline: 2px solid var(--focus);
   .acct-track, .acct-pane, .wallet-card { transition: none; }
   .detail-card { animation: none; }
 }
+
+/* ---------- AI insights ---------- */
+.insights h2 { display: flex; align-items: center; gap: 10px; }
+.ai-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent); }
+.insights-headline { font-size: 1.1rem; font-weight: 600; margin: 4px 0 10px; }
+.insights-list { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 8px; color: var(--text-secondary); }
+.insights-list li::marker { color: var(--accent); }
+.insights code { font-size: 0.85em; }
