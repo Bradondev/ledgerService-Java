@@ -27,5 +27,6 @@ export function Field({ label, children }: { label: string; children: React.Reac
 }
 
 export function ErrorBox({ error }: { error: string | null }) {
-  return error ? <div className="error" role="alert">{error}</div> : null
+  // Keyed on the message so a new error replays the shake.
+  return error ? <div key={error} className="error" role="alert">{error}</div> : null
 }

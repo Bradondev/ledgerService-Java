@@ -442,3 +442,103 @@ input:focus, select:focus, .btn:focus-visible { outline: 2px solid var(--focus);
 .insights-list { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 8px; color: var(--text-secondary); }
 .insights-list li::marker { color: var(--accent); }
 .insights code { font-size: 0.85em; }
+
+/* ---------- Motion polish ---------- */
+/* Number pop-in: replays whenever the value changes (AnimatedMoney keys the span on it). */
+.num-pop { display: inline-block; animation: num-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes num-pop { 0% { transform: scale(0.94); } 60% { transform: scale(1.04); } 100% { transform: scale(1); } }
+
+/* Text state swap: the new label slides up into place. */
+.swap-text { display: inline-block; animation: swap-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes swap-in { from { opacity: 0; transform: translateY(60%); } to { opacity: 1; transform: none; } }
+.swap-btn { display: inline-flex; align-items: center; gap: 8px; overflow: hidden; }
+
+/* Error shake. */
+.error { animation: shake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+@keyframes shake {
+  10%, 90% { transform: translateX(-1px); } 20%, 80% { transform: translateX(3px); }
+  30%, 50%, 70% { transform: translateX(-5px); } 40%, 60% { transform: translateX(5px); }
+}
+
+/* Skeleton loader + reveal. */
+.sk {
+  border-radius: 8px; margin-bottom: 12px;
+  background: linear-gradient(100deg, var(--surface-2) 30%, var(--surface-3) 50%, var(--surface-2) 70%);
+  background-size: 300% 100%; animation: sk-sweep 1.4s ease-in-out infinite;
+}
+.sk-line { height: 12px; }
+.sk-hero { height: 44px; width: 240px; margin: 10px 0 24px; }
+.sk-chart { height: 220px; }
+.sk-block { height: 180px; }
+@keyframes sk-sweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.reveal { animation: fade-in 0.45s ease-out; }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* Text reveal: lines rise in one after another (delay set per line). */
+.reveal-up { animation: reveal-up 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes reveal-up { from { opacity: 0; transform: translateY(8px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+
+/* Shimmer text: a light sweep across the words while Claude works. */
+.shimmer-text {
+  margin: 4px 0 14px; font-weight: 500; color: transparent;
+  background: linear-gradient(90deg, var(--text-muted) 0%, var(--text-muted) 40%, var(--text-primary) 50%, var(--text-muted) 60%, var(--text-muted) 100%);
+  background-size: 250% 100%; -webkit-background-clip: text; background-clip: text;
+  animation: shimmer 1.8s linear infinite;
+}
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+
+/* Toast open/close: slide in from the right, slide out before removal. */
+.toast {
+  display: flex; align-items: center; gap: 10px; text-align: left; border: none; cursor: pointer;
+  animation: toast-in 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+.toast.leaving { animation: toast-out 0.25s ease-in forwards; }
+.toast-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--c-sky); }
+.toast.error .toast-dot { background: var(--c-coral); }
+@keyframes toast-in { from { opacity: 0; transform: translateX(40px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes toast-out { to { opacity: 0; transform: translateX(40px) scale(0.96); } }
+
+/* Success check: the circle and tick draw themselves in. */
+.success-check { flex: none; fill: none; stroke: var(--good); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.success-check circle { stroke-dasharray: 64; stroke-dashoffset: 64; animation: draw 0.45s ease-out forwards; }
+.success-check path { stroke-dasharray: 16; stroke-dashoffset: 16; animation: draw 0.3s 0.35s ease-out forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+
+/* Learn-more hover: the arrow nudges, the underline grows. */
+a.more { display: inline-flex; align-items: center; gap: 4px; text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 0.25s; }
+a.more span { display: inline-block; transition: transform 0.2s; }
+a.more:hover, a.more:focus-visible { background-size: 100% 1px; }
+a.more:hover span, a.more:focus-visible span { transform: translateX(4px); }
+
+/* 3D tilt (account detail card), with a soft glare that follows the cursor. */
+.tilt { perspective: 900px; }
+.tilt-inner {
+  position: relative; border-radius: 20px; transform-style: preserve-3d;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.tilt.tilting .tilt-inner { transition: transform 0.08s linear; }
+.tilt-glare {
+  position: absolute; inset: 0; border-radius: 20px; pointer-events: none; opacity: 0; transition: opacity 0.3s;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgb(255 255 255 / 0.35), transparent 55%);
+}
+.tilt.tilting .tilt-glare { opacity: 1; }
+
+/* Checkbox: the tick draws itself in. */
+input[type='checkbox'] {
+  appearance: none; width: 18px; height: 18px; margin: 0; padding: 0; flex: none; position: relative; cursor: pointer;
+  border: 1.5px solid var(--text-muted); border-radius: 5px; background: var(--surface-1); transition: background 0.15s, border-color 0.15s;
+}
+input[type='checkbox']::after {
+  content: ''; position: absolute; left: 5px; top: 1.5px; width: 5px; height: 10px;
+  border: solid var(--accent-ink); border-width: 0 2px 2px 0; transform: rotate(45deg);
+  clip-path: inset(100% 0 0 0); transition: clip-path 0.22s ease-out 0.05s;
+}
+input[type='checkbox']:checked { background: var(--accent); border-color: var(--accent); }
+input[type='checkbox']:checked::after { clip-path: inset(0 0 0 0); }
+input[type='checkbox']:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* Respect "reduce motion": keep every state change, drop the movement. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
+  .tilt-inner { transform: none !important; }
+}

@@ -47,7 +47,7 @@ export function BanksPage() {
   }
 
   const reportSync = (r: SyncResult) =>
-    notify(`${r.institutionName ?? 'Bank'}: ${r.accountsSynced} accounts, ${r.transactionsAdded} new transactions`)
+    notify(`${r.institutionName ?? 'Bank'}: ${r.accountsSynced} accounts, ${r.transactionsAdded} new transactions`, 'success')
 
   // Real Plaid Link flow: link token -> Plaid's bank-login popup -> exchange.
   const connectWithLink = () => guarded('link', async () => {
