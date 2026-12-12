@@ -57,7 +57,7 @@ export function TransactionsPage() {
       await api(`/api/transactions/${t.id}`, { method: 'DELETE' })
       txs.reload()
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Could not reverse')
+      notify(e instanceof Error ? e.message : 'Could not reverse', 'error')
     }
   }
 

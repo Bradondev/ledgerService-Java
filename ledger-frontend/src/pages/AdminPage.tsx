@@ -20,7 +20,7 @@ export function AdminPage() {
       await api(`/api/admin/users/${u.id}`, { method: 'PATCH', json: change })
       users.reload()
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Update failed')
+      notify(e instanceof Error ? e.message : 'Update failed', 'error')
     }
   }
 
@@ -30,7 +30,7 @@ export function AdminPage() {
       await api(`/api/admin/users/${u.id}`, { method: 'DELETE' })
       users.reload()
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Delete failed')
+      notify(e instanceof Error ? e.message : 'Delete failed', 'error')
     }
   }
 
@@ -40,9 +40,9 @@ export function AdminPage() {
         <button className="btn" onClick={async () => {
           try {
             const r = await api<unknown[]>('/api/admin/ledger/plaid/sync-all', { method: 'POST' })
-            notify(`Synced ${r.length} bank connections`)
+            notify(`Synced ${r.length} bank connections`, 'success')
             stats.reload()
-          } catch (e) { notify(e instanceof Error ? e.message : 'Sync failed') }
+          } catch (e) { notify(e instanceof Error ? e.message : 'Sync failed', 'error') }
         }}>Sync all banks</button>
       </PageTitle>
       <ErrorBox error={users.error ?? stats.error} />

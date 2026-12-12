@@ -10,6 +10,7 @@ import { AccountCard } from '../components/AccountCard'
 import { isLiability } from '../lib/accounts'
 import { LineChart } from '../components/Charts'
 import { Icon } from '../components/Icons'
+import { Tilt } from '../components/Motion'
 
 // Scroll distance that moves the wallet forward by one card.
 const STEP = 110
@@ -40,11 +41,11 @@ export function AccountsPage() {
     if (!confirm(`Delete "${a.name}"? Accounts with history are archived instead.`)) return
     try {
       const r = await api<{ outcome: string }>(`/api/accounts/${a.id}`, { method: 'DELETE' })
-      notify(r.outcome === 'DELETED' ? 'Account deleted' : 'Account archived (it has history)')
+      notify(r.outcome === 'DELETED' ? 'Account deleted' : 'Account archived (it has history)', 'success')
       window.location.hash = '#/accounts'
       accounts.reload()
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Delete failed')
+      notify(e instanceof Error ? e.message : 'Delete failed', 'error')
     }
   }
 
@@ -209,7 +210,7 @@ function AccountDetail({ account, index, onEdit, onDelete }: {
 
       <div className="grid detail-grid">
         <div className="detail-card-col">
-          <div className="detail-card"><AccountCard account={account} index={index} /></div>
+          <Tilt><div className="detail-card"><AccountCard account={account} index={index} /></div></Tilt>
           <dl className="facts">
             {facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
           </dl>
@@ -234,7 +235,7 @@ function AccountDetail({ account, index, onEdit, onDelete }: {
       </div>
 
       <div className="card" style={{ marginTop: 18 }}>
-        <div className="card-head"><h2>Recent activity</h2><a href="#/transactions" className="small">All transactions</a></div>
+        <div className="card-head"><h2>Recent activity</h2><a href="#/transactions" className="small more">All transactions<span aria-hidden="true">→</span></a></div>
         <ErrorBox error={txs.error} />
         {txs.data && txs.data.content.length === 0 && <p className="muted">No transactions on this account yet.</p>}
         {txs.data && txs.data.content.length > 0 && (

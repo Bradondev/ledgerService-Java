@@ -45,7 +45,7 @@ export function BudgetsPage() {
       await api(`/api/budgets/${b.id}`, { method: 'DELETE' })
       budgets.reload()
     } catch (e) {
-      notify(e instanceof Error ? e.message : 'Delete failed')
+      notify(e instanceof Error ? e.message : 'Delete failed', 'error')
     }
   }
 
